@@ -36,6 +36,19 @@ void Game::Init() {
 }
 
 void Game::SpawnEnemy() {
+    int startIdx = rand() % (int)spawnPoints.size();
+    for (int i = 0; i < (int)spawnPoints.size(); ++i) {
+        int idx = (startIdx + i) % spawnPoints.size();
+        Vector2 sp = spawnPoints[idx];
+        Rectangle spawnRect = { sp.x - 20, sp.y - 20, 40, 40 };
+        
+        if (map->CheckRectCollision(spawnRect)) continue;
+        if (player && CheckCollisionRecs(spawnRect, player->GetRect())) continue;
+        
+        bool occupied = false;
+        for (const auto& e : enemies) {
+            if (e.active && CheckCollisionRecs(spawnRect, e.GetRect())) {
+                occupied = true; break;
     // Перемешиваем точки спавна, чтобы враги появлялись в случайном порядке
     // (но проверяем их по очереди)
     int startIdx = rand() % (int)spawnPoints.size();
@@ -63,6 +76,9 @@ void Game::SpawnEnemy() {
         }
         if (occupied) continue;
 
+        enemies.push_back(Enemy(sp));
+        return; 
+    }
         // Если все проверки пройдены — спавним!
         enemies.push_back(Enemy(sp));
         return; 
@@ -97,6 +113,10 @@ void Game::Update(float dt) {
     if (state == GameState::Playing) {
         if (IsKeyPressed(KEY_ESCAPE)) { state = GameState::Paused; return; }
 
+        if (enemiesToSpawn > 0) {
+            int activeEnemies = 0;
+            for (const auto& e : enemies) if (e.active) activeEnemies++;
+            if (activeEnemies < 4) { SpawnEnemy(); enemiesToSpawn--; }
         // Логика волн
         if (enemiesToSpawn > 0) {
             int activeEnemies = 0;
@@ -112,6 +132,7 @@ void Game::Update(float dt) {
         if (player) {
             Vector2 oldPos = player->pos;
             player->Update(dt);
+            if (map->CheckRectCollision(player->GetRect())) player->pos = oldPos;
 
             if (map->CheckRectCollision(player->GetRect())) {
                 player->pos = oldPos;
@@ -119,10 +140,10 @@ void Game::Update(float dt) {
 
             for (auto& e : enemies) {
                 if (e.active && CheckCollisionRecs(player->GetRect(), e.GetRect())) {
-                    player->pos = oldPos;
-                    break;
+                    player->pos = oldPos; break;
                 }
             }
+            // Ограничение по краям
 
             float minX = map->offset.x + 20.0f;
             float maxX = map->offset.x + map->GetWidthPx() - 20.0f;
@@ -137,9 +158,14 @@ void Game::Update(float dt) {
         if (IsKeyPressed(KEY_SPACE) && bullets.size() < 5) {
             bullets.push_back(Bullet(player->pos, player->bodyAngle));
         }
+
+        // --- РАЗРУШЕНИЕ СТЕН (ПУЛИ ИГРОКА) ---
         for (auto& b : bullets) {
             b.Update(dt);
             if (b.active && map->IsSolidAt(b.pos.x, b.pos.y)) {
+                int col, row;
+                map->WorldToTile(b.pos.x, b.pos.y, col, row);
+                map->DamageTile(col, row); // Ломаем стену
                 b.active = false;
             }
         }
@@ -150,6 +176,8 @@ void Game::Update(float dt) {
             if (e.active) {
                 Vector2 oldEnemyPos = e.pos;
                 e.Update(player->pos, dt);
+                if (map->CheckRectCollision(e.GetRect())) { e.pos = oldEnemyPos; e.moveTimer = 0.0f; }
+                if (player && CheckCollisionRecs(e.GetRect(), player->GetRect())) { e.pos = oldEnemyPos; e.moveTimer = 0.0f; }
 
                 if (map->CheckRectCollision(e.GetRect())) {
                     e.pos = oldEnemyPos;
@@ -163,13 +191,18 @@ void Game::Update(float dt) {
 
                 for (auto& other : enemies) {
                     if (&other == &e || !other.active) continue;
-                    if (CheckCollisionRecs(e.GetRect(), other.GetRect())) {
-                        e.pos = oldEnemyPos;
-                        e.moveTimer = 0.0f;
-                        break;
-                    }
+                    if (CheckCollisionRecs(e.GetRect(), other.GetRect())) { e.pos = oldEnemyPos; e.moveTimer = 0.0f; break; }
                 }
 
+                if (e.shootCooldown <= 0.0f) { enemyBullets.push_back(Bullet(e.pos, e.bodyAngle)); e.shootCooldown = 2.0f; }
+
+                for (auto& b : bullets) {
+                    if (b.active && CheckCollisionRecs(e.GetRect(), {b.pos.x, b.pos.y, 8, 8})) { e.TakeDamage(1); b.active = false; }
+                }
+            }
+        }
+
+        // --- РАЗРУШЕНИЕ СТЕН (ПУЛИ ВРАГОВ) ---
                 if (e.shootCooldown <= 0.0f) {
                     enemyBullets.push_back(Bullet(e.pos, e.bodyAngle));
                     e.shootCooldown = 2.0f;
@@ -188,10 +221,12 @@ void Game::Update(float dt) {
             b.Update(dt);
             if (b.active) {
                 if (map->IsSolidAt(b.pos.x, b.pos.y)) {
+                    int col, row;
+                    map->WorldToTile(b.pos.x, b.pos.y, col, row);
+                    map->DamageTile(col, row); // Ломаем стену
                     b.active = false;
                 } else if (CheckCollisionRecs({b.pos.x - 4, b.pos.y - 4, 8, 8}, player->GetRect())) {
-                    player->TakeDamage(10);
-                    b.active = false;
+                    player->TakeDamage(10); b.active = false;
                 }
             }
         }
