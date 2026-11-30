@@ -7,16 +7,20 @@
 
 Game::Game() {
     menu = new Menu(screenWidth, screenHeight);
+    soundShoot = LoadSound("assets/sounds/shoot.wav");
+    soundExplosion = LoadSound("assets/sounds/explosion.wav");
+    soundGameOver = LoadSound("assets/sounds/gameover.wav");
+    soundPierce = LoadSound("assets/sounds/pierce.wav");
+    musicMenu = LoadMusicStream("assets/sounds/menu_music.wav");
+    musicGame = LoadMusicStream("assets/sounds/game_music.wav");
 }
 
 void Game::Init() {
     map = new Map();
     map->Init();
 
-    Vector2 startPos = {
-        map->offset.x + 15 * Map::TILE_SIZE + Map::TILE_SIZE / 2.0f,
-        map->offset.y + 15 * Map::TILE_SIZE + Map::TILE_SIZE / 2.0f
-    };
+    Rectangle eagle = map->GetEagleRect();
+    Vector2 startPos = { eagle.x + eagle.width + 40, eagle.y + eagle.height / 2 };
     player = new Tank(startPos);
 
     spawnPoints = {
@@ -38,18 +42,13 @@ void Game::SpawnEnemy() {
         int idx = (startIdx + i) % spawnPoints.size();
         Vector2 sp = spawnPoints[idx];
         Rectangle spawnRect = { sp.x - 20, sp.y - 20, 40, 40 };
-        
         if (map->CheckRectCollision(spawnRect)) continue;
         if (player && CheckCollisionRecs(spawnRect, player->GetRect())) continue;
-        
         bool occupied = false;
         for (const auto& e : enemies) {
-            if (e.active && CheckCollisionRecs(spawnRect, e.GetRect())) {
-                occupied = true; break;
-            }
+            if (e.active && CheckCollisionRecs(spawnRect, e.GetRect())) { occupied = true; break; }
         }
         if (occupied) continue;
-
         enemies.push_back(Enemy(sp));
         return; 
     }
@@ -63,24 +62,36 @@ void Game::Restart() {
 }
 
 void Game::Update(float dt) {
+    UpdateMusicStream(musicMenu);
+    UpdateMusicStream(musicGame);
+
     if (state == GameState::Menu) {
+        StopMusicStream(musicGame);
+        if (!IsMusicStreamPlaying(musicMenu)) PlayMusicStream(musicMenu);
         MenuAction action = menu->Update(dt);
         if (action == MenuAction::Play) { Restart(); state = GameState::Playing; }
         if (action == MenuAction::Exit) { CloseWindow(); }
         return;
     }
+
+    if (state == GameState::Playing) {
+        StopMusicStream(musicMenu);
+        if (!IsMusicStreamPlaying(musicGame)) { SetMusicVolume(musicGame, 0.3f); PlayMusicStream(musicGame); }
+    }
+
     if (state == GameState::Paused) {
-        if (IsKeyPressed(KEY_ESCAPE)) state = GameState::Playing;
-        if (IsKeyPressed(KEY_ENTER)) { state = GameState::Menu; menu->Reset(); }
+        if (IsKeyPressed(KEY_P)) state = GameState::Playing;
+        if (IsKeyPressed(KEY_R)) { Restart(); state = GameState::Playing; }
+        if (IsKeyPressed(KEY_M)) { state = GameState::Menu; menu->Reset(); }
         return;
     }
-    if (state == GameState::GameOver) {
+    if (state == GameState::GameOver || state == GameState::Victory) {
         if (IsKeyPressed(KEY_ENTER)) { state = GameState::Menu; menu->Reset(); }
         return;
     }
 
     if (state == GameState::Playing) {
-        if (IsKeyPressed(KEY_ESCAPE)) { state = GameState::Paused; return; }
+        if (IsKeyPressed(KEY_P)) { state = GameState::Paused; return; }
 
         if (enemiesToSpawn > 0) {
             int activeEnemies = 0;
@@ -92,97 +103,82 @@ void Game::Update(float dt) {
             Vector2 oldPos = player->pos;
             player->Update(dt);
             if (map->CheckRectCollision(player->GetRect())) player->pos = oldPos;
-
             for (auto& e : enemies) {
-                if (e.active && CheckCollisionRecs(player->GetRect(), e.GetRect())) {
-                    player->pos = oldPos; break;
-                }
+                if (e.active && CheckCollisionRecs(player->GetRect(), e.GetRect())) { player->pos = oldPos; break; }
             }
-            float minX = map->offset.x + 20.0f;
-            float maxX = map->offset.x + map->GetWidthPx() - 20.0f;
-            float minY = map->offset.y + 20.0f;
-            float maxY = map->offset.y + map->GetHeightPx() - 20.0f;
-            if (player->pos.x < minX) player->pos.x = minX;
-            if (player->pos.x > maxX) player->pos.x = maxX;
-            if (player->pos.y < minY) player->pos.y = minY;
-            if (player->pos.y > maxY) player->pos.y = maxY;
+            float minX = map->offset.x + 20.0f; float maxX = map->offset.x + map->GetWidthPx() - 20.0f;
+            float minY = map->offset.y + 20.0f; float maxY = map->offset.y + map->GetHeightPx() - 20.0f;
+            if (player->pos.x < minX) player->pos.x = minX; if (player->pos.x > maxX) player->pos.x = maxX;
+            if (player->pos.y < minY) player->pos.y = minY; if (player->pos.y > maxY) player->pos.y = maxY;
         }
 
         if (IsKeyPressed(KEY_SPACE) && bullets.size() < 5) {
             bullets.push_back(Bullet(player->pos, player->bodyAngle));
+            if (soundEnabled) PlaySound(soundShoot);
         }
 
-        // 1. Обновление пуль игрока и столкновение со стенами
         for (auto& b : bullets) {
             b.Update(dt);
             if (b.active && map->IsSolidAt(b.pos.x, b.pos.y)) {
-                int col, row;
-                map->WorldToTile(b.pos.x, b.pos.y, col, row);
-                map->DamageTile(col, row);
-                b.active = false;
+                int col, row; map->WorldToTile(b.pos.x, b.pos.y, col, row); map->DamageTile(col, row); b.active = false;
             }
         }
 
-        // 2. Обновление пуль врагов и столкновение со стенами/игроком
         for (auto& b : enemyBullets) {
             b.Update(dt);
             if (b.active) {
                 if (map->IsSolidAt(b.pos.x, b.pos.y)) {
-                    int col, row;
-                    map->WorldToTile(b.pos.x, b.pos.y, col, row);
-                    map->DamageTile(col, row);
-                    b.active = false;
+                    int col, row; map->WorldToTile(b.pos.x, b.pos.y, col, row); map->DamageTile(col, row); b.active = false;
                 } else if (CheckCollisionRecs({b.pos.x - 4, b.pos.y - 4, 8, 8}, player->GetRect())) {
                     player->TakeDamage(10); b.active = false;
+                } else if (CheckCollisionRecs({b.pos.x - 4, b.pos.y - 4, 8, 8}, map->GetEagleRect())) {
+                    b.active = false; state = GameState::GameOver; if (soundEnabled) PlaySound(soundGameOver);
                 }
             }
         }
 
-        // === КОЛЛИЗИЯ ПУЛЯ-ПУЛЯ ===
         for (auto& pBullet : bullets) {
             if (!pBullet.active) continue;
             for (auto& eBullet : enemyBullets) {
                 if (!eBullet.active) continue;
-                // Если пули близко (расстояние меньше 10 пикселей)
-                float dx = pBullet.pos.x - eBullet.pos.x;
-                float dy = pBullet.pos.y - eBullet.pos.y;
-                if (sqrtf(dx*dx + dy*dy) < 10.0f) {
-                    pBullet.active = false;
-                    eBullet.active = false;
-                    break; // Выходим из внутреннего цикла, так как пуля игрока уже уничтожена
-                }
+                float dx = pBullet.pos.x - eBullet.pos.x; float dy = pBullet.pos.y - eBullet.pos.y;
+                if (sqrtf(dx*dx + dy*dy) < 10.0f) { pBullet.active = false; eBullet.active = false; break; }
             }
         }
-        // ===========================
 
-        // Удаление неактивных пуль
-        bullets.erase(std::remove_if(bullets.begin(), bullets.end(),
-            [](const Bullet& b) { return !b.active; }), bullets.end());
-        enemyBullets.erase(std::remove_if(enemyBullets.begin(), enemyBullets.end(),
-            [](const Bullet& b) { return !b.active; }), enemyBullets.end());
+        bullets.erase(std::remove_if(bullets.begin(), bullets.end(), [](const Bullet& b) { return !b.active; }), bullets.end());
+        enemyBullets.erase(std::remove_if(enemyBullets.begin(), enemyBullets.end(), [](const Bullet& b) { return !b.active; }), enemyBullets.end());
 
-        // 3. Обновление врагов и урон от пуль игрока
         for (auto& e : enemies) {
             if (e.active) {
                 Vector2 oldEnemyPos = e.pos;
                 e.Update(player->pos, dt);
                 if (map->CheckRectCollision(e.GetRect())) { e.pos = oldEnemyPos; e.moveTimer = 0.0f; }
                 if (player && CheckCollisionRecs(e.GetRect(), player->GetRect())) { e.pos = oldEnemyPos; e.moveTimer = 0.0f; }
-
                 for (auto& other : enemies) {
                     if (&other == &e || !other.active) continue;
                     if (CheckCollisionRecs(e.GetRect(), other.GetRect())) { e.pos = oldEnemyPos; e.moveTimer = 0.0f; break; }
                 }
-
                 if (e.shootCooldown <= 0.0f) { enemyBullets.push_back(Bullet(e.pos, e.bodyAngle)); e.shootCooldown = 2.0f; }
 
                 for (auto& b : bullets) {
-                    if (b.active && CheckCollisionRecs(e.GetRect(), {b.pos.x, b.pos.y, 8, 8})) { e.TakeDamage(1); b.active = false; }
+                    if (b.active && CheckCollisionRecs(e.GetRect(), {b.pos.x, b.pos.y, 8, 8})) {
+                        e.TakeDamage(1);
+                        b.active = false;
+                        if (soundEnabled) {
+                            PlaySound(soundExplosion);
+                            if (rand() % 100 < 20) PlaySound(soundPierce);
+                        }
+                    }
                 }
             }
         }
 
-        if (player->hp <= 0) state = GameState::GameOver;
+        if (player->hp <= 0) { state = GameState::GameOver; if (soundEnabled) PlaySound(soundGameOver); }
+
+        bool allEnemiesDead = true;
+        for (const auto& e : enemies) if (e.active) allEnemiesDead = false;
+        if (enemiesToSpawn == 0 && allEnemiesDead) state = GameState::Victory;
     }
 }
 
@@ -203,13 +199,21 @@ void Game::Draw() {
     }
 
     if (state == GameState::Paused) {
-        DrawRectangle(0, 0, screenWidth, screenHeight, { 0, 0, 0, 160 });
-        DrawText("PAUSE", screenWidth / 2 - 50, screenHeight / 2, 40, WHITE);
+        DrawRectangle(0, 0, screenWidth, screenHeight, { 0, 0, 0, 200 });
+        DrawText("PAUSED", screenWidth/2 - 80, screenHeight/2 - 80, 50, WHITE);
+        DrawText("P - Resume", screenWidth/2 - 70, screenHeight/2, 20, LIGHTGRAY);
+        DrawText("R - Restart Level", screenWidth/2 - 90, screenHeight/2 + 30, 20, LIGHTGRAY);
+        DrawText("M - Main Menu", screenWidth/2 - 75, screenHeight/2 + 60, 20, LIGHTGRAY);
     }
     if (state == GameState::GameOver) {
         DrawRectangle(0, 0, screenWidth, screenHeight, { 0, 0, 0, 200 });
-        DrawText("GAME OVER", screenWidth / 2 - 100, screenHeight / 2 - 20, 40, RED);
-        DrawText("Press ENTER to return to Menu", screenWidth / 2 - 150, screenHeight / 2 + 40, 20, WHITE);
+        DrawText("GAME OVER", screenWidth/2 - 100, screenHeight/2 - 20, 40, RED);
+        DrawText("Press ENTER to return to Menu", screenWidth/2 - 150, screenHeight/2 + 40, 20, WHITE);
+    }
+    if (state == GameState::Victory) {
+        DrawRectangle(0, 0, screenWidth, screenHeight, { 0, 100, 0, 200 });
+        DrawText("VICTORY!", screenWidth/2 - 100, screenHeight/2 - 20, 50, GOLD);
+        DrawText("Press ENTER to return to Menu", screenWidth/2 - 150, screenHeight/2 + 40, 20, WHITE);
     }
 }
 
@@ -222,4 +226,6 @@ void Game::Run() {
         BeginDrawing(); Draw(); EndDrawing();
     }
     delete player; delete map; delete menu;
+    UnloadSound(soundShoot); UnloadSound(soundExplosion); UnloadSound(soundGameOver); UnloadSound(soundPierce);
+    UnloadMusicStream(musicMenu); UnloadMusicStream(musicGame);
 }
