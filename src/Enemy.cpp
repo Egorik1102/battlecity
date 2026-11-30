@@ -69,5 +69,5 @@ void Enemy::Draw() {
     }
 }
 
-Rectangle Enemy::GetRect() const { return { pos.x - 20, pos.y - 20, 40, 40 }; }
+Rectangle Enemy::GetRect() const { return { pos.x - 18, pos.y - 18, 36, 36 }; }
 void Enemy::TakeDamage(int dmg) { hp -= dmg; if (hp <= 0) active = false; }
