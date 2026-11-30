@@ -31,7 +31,6 @@ private:
     std::vector<Vector2> spawnPoints;
     void SpawnEnemy();
 
-    // Звуки
     Sound soundShoot;
     Sound soundExplosion;
     Sound soundGameOver;
@@ -39,4 +38,5 @@ private:
     Music musicMenu;
     Music musicGame;
     bool soundEnabled = true;
+    float volume = 0.5f; // Громкость (0.0 - 1.0)
 };
