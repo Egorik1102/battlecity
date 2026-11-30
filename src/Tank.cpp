@@ -4,41 +4,51 @@
 
 Tank::Tank(Vector2 startPos) {
     pos = startPos;
-    bodyAngle = -90.0f; // По умолчанию смотрим вверх
+    bodyAngle = -90.0f;
     hp = 100;
     speed = 150.0f;
 }
 
 void Tank::Update(float dt) {
-    // Запоминаем, двигался ли танк в этом кадре
     bool isMoving = false;
-
-    // 1. Смена направления (стреляем по кнопкам)
     if (IsKeyPressed(KEY_W) || IsKeyDown(KEY_W)) { bodyAngle = -90.0f; isMoving = true; }
     if (IsKeyPressed(KEY_S) || IsKeyDown(KEY_S)) { bodyAngle = 90.0f;  isMoving = true; }
     if (IsKeyPressed(KEY_A) || IsKeyDown(KEY_A)) { bodyAngle = 180.0f; isMoving = true; }
     if (IsKeyPressed(KEY_D) || IsKeyDown(KEY_D)) { bodyAngle = 0.0f;   isMoving = true; }
 
-    // 2. Движение вперед, если нажата кнопка
     if (isMoving) {
         float radians = bodyAngle * DEG2RAD;
-        // Двигаем танк в ту сторону, куда смотрит пушка
         pos.x += cosf(radians) * speed * dt;
         pos.y += sinf(radians) * speed * dt;
     }
 }
 
 void Tank::Draw() {
-    // Рисуем корпус (квадрат). pos - это центр.
-    Rectangle body = { pos.x, pos.y, 40, 40 }; 
-    DrawRectanglePro(body, { 20, 20 }, bodyAngle + 90.0f, DARKGREEN); 
+    // НАШ КЛАССИЧЕСКИЙ ТАНК, НО ЖЕЛТЫЙ
+    Color bodyColor = { 240, 200, 50, 255 };   // Желтый
+    Color turretColor = { 200, 160, 30, 255 }; // Темно-желтый
+    Color trackColor = DARKGRAY;               // Темные гусеницы
+
+    // Гусеницы (рисуем прямоугольники по бокам в зависимости от угла)
+    if (bodyAngle == 0.0f || bodyAngle == 180.0f) {
+        DrawRectangle(pos.x - 20, pos.y - 22, 40, 6, trackColor); // Верхняя
+        DrawRectangle(pos.x - 20, pos.y + 16, 40, 6, trackColor); // Нижняя
+    } else {
+        DrawRectangle(pos.x - 22, pos.y - 20, 6, 40, trackColor); // Левая
+        DrawRectangle(pos.x + 16, pos.y - 20, 6, 40, trackColor); // Правая
+    }
+
+    // Корпус (квадрат)
+    Rectangle body = { pos.x, pos.y, 36, 36 }; 
+    DrawRectanglePro(body, { 18, 18 }, bodyAngle + 90.0f, bodyColor); 
     
-    // Рисуем пушку (ствол) ровно из центра
+    // Башня
+    DrawCircleV(pos, 10, turretColor);
+    
+    // Пушка
     float radians = bodyAngle * DEG2RAD;
     Vector2 barrelEnd = { pos.x + cosf(radians) * 25, pos.y + sinf(radians) * 25 };
-    
-    DrawLineEx(pos, barrelEnd, 6.0f, LIME);
-    DrawCircleV(pos, 10, GREEN); // Башня
+    DrawLineEx(pos, barrelEnd, 6.0f, turretColor);
 }
 
 Rectangle Tank::GetRect() const {
