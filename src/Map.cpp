@@ -1,24 +1,12 @@
 #include "Map.h"
 
 static const char* DEFAULT_MAP[Map::MAP_ROWS] = {
-    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
-    "S..............................S",
-    "S..BBBB....BB.....BBBB...BBBB..S",
-    "S..BBBB....BB.....BBBB...BBBB..S",
-    "S..........BB..................S",
-    "S..........BB..................S",
-    "S..BBBB..BBBB..BBBB..BBBB..BB..S",
-    "S..BBBB..BBBB..BBBB..BBBB..BB..S",
-    "S..............................S",
-    "S..............................S",
-    "S..BBBB..BBBB..BBBB..BBBB......S",
-    "S..BBBB..BBBB..BBBB..BBBB......S",
-    "S..............................S",
-    "S.....BB....BBBB...BBBB..BB....S",
-    "S.....BB....BBBB...BBBB..BB....S",
-    "S..............................S",
-    "S..............................S",
-    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS", "S..............................S", "S..BBBB....BB.....BBBB...BBBB..S",
+    "S..BBBB....BB.....BBBB...BBBB..S", "S..........BB..................S", "S..........BB..................S",
+    "S..BBBB..BBBB..BBBB..BBBB..BB..S", "S..BBBB..BBBB..BBBB..BBBB..BB..S", "S..............................S",
+    "S..............................S", "S..BBBB..BBBB..BBBB..BBBB......S", "S..BBBB..BBBB..BBBB..BBBB......S",
+    "S..............................S", "S.....BB....BBBB...BBBB..BB....S", "S.....BB....BBBB...BBBB..BB....S",
+    "S..............................S", "S..............................S", "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
 };
 
 void Map::Init() {
@@ -39,14 +27,10 @@ void DrawBrickTile(Rectangle r) {
     DrawRectangleLinesEx(r, 1, { 90, 30, 20, 255 });
     DrawLine((int)r.x, (int)(r.y + r.height / 2), (int)(r.x + r.width), (int)(r.y + r.height / 2), { 90, 30, 20, 255 });
     DrawLine((int)(r.x + r.width / 2), (int)r.y, (int)(r.x + r.width / 2), (int)(r.y + r.height / 2), { 90, 30, 20, 255 });
-    DrawLine((int)r.x, (int)(r.y + r.height / 2), (int)r.x, (int)(r.y + r.height), { 90, 30, 20, 255 });
-    DrawLine((int)(r.x + r.width), (int)(r.y + r.height / 2), (int)(r.x + r.width), (int)(r.y + r.height), { 90, 30, 20, 255 });
 }
 void DrawSteelTile(Rectangle r) {
     DrawRectangleRec(r, { 160, 160, 170, 255 });
     DrawRectangleLinesEx(r, 2, { 70, 70, 80, 255 });
-    Rectangle inner = { r.x + 4, r.y + 4, r.width - 8, r.height - 8 };
-    DrawRectangleLinesEx(inner, 1, { 110, 110, 120, 255 });
 }
 }
 
@@ -60,6 +44,11 @@ void Map::Draw() {
             else if (tiles[row][col] == TILE_STEEL) DrawSteelTile(r);
         }
     }
+    // Рисуем Орла
+    Rectangle eagle = GetEagleRect();
+    DrawRectangleRec(eagle, DARKBROWN);
+    DrawRectangleLinesEx(eagle, 2, BLACK);
+    DrawTriangle({ eagle.x + 40, eagle.y + 10 }, { eagle.x + 10, eagle.y + 70 }, { eagle.x + 70, eagle.y + 70 }, YELLOW);
 }
 
 bool Map::CheckRectCollision(Rectangle rect) const {
