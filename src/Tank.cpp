@@ -46,6 +46,13 @@ void Tank::Draw() {
     
     float radians = bodyAngle * DEG2RAD;
     Vector2 barrelEnd = { pos.x + cosf(radians) * 25, pos.y + sinf(radians) * 25 };
+    
+    DrawLineEx(pos, barrelEnd, 6.0f, LIME);
+    DrawCircleV(pos, 10, GREEN); // Башня
+}
+
+Rectangle Tank::GetRect() const {
+    return { pos.x - 18, pos.y - 18, 36, 36 };
     DrawLineEx(pos, barrelEnd, 6.0f, turretColor);
 }
 
