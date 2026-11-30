@@ -42,7 +42,7 @@ void Tank::Draw() {
 }
 
 Rectangle Tank::GetRect() const {
-    return { pos.x - 20, pos.y - 20, 40, 40 };
+    return { pos.x - 18, pos.y - 18, 36, 36 };
 }
 
 void Tank::TakeDamage(int dmg) {
