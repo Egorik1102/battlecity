@@ -5,6 +5,7 @@ int main() {
     const int screenWidth = 1280;
     const int screenHeight = 720;
 
+    InitAudioDevice();
     InitWindow(screenWidth, screenHeight, "Battlecity - 2D Tanks");
     SetTargetFPS(60);
 
@@ -12,5 +13,6 @@ int main() {
     game.Run();
 
     CloseWindow();
+    CloseAudioDevice();
     return 0;
 }
