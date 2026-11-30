@@ -23,13 +23,15 @@ private:
     std::vector<Bullet> bullets;
     std::vector<Bullet> enemyBullets;
     std::vector<Enemy> enemies;
-    int screenWidth = 1280;
+    int screenWidth = 1400; // Обновили ширину
     int screenHeight = 720;
     void Restart();
 
     int enemiesToSpawn = 20;
+    int lives = 3;
     std::vector<Vector2> spawnPoints;
     void SpawnEnemy();
+    void RespawnPlayer();
 
     Sound soundShoot;
     Sound soundExplosion;
@@ -38,5 +40,5 @@ private:
     Music musicMenu;
     Music musicGame;
     bool soundEnabled = true;
-    float volume = 0.5f; // Громкость (0.0 - 1.0)
+    float volume = 0.5f;
 };
