@@ -1,13 +1,26 @@
 #include "Map.h"
 
 static const char* DEFAULT_MAP[Map::MAP_ROWS] = {
-    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS", "S..............................S", "S..BBBB....BB.....BBBB...BBBB..S",
-    "S..BBBB....BB.....BBBB...BBBB..S", "S..........BB..................S", "S..........BB..................S",
-    "S..BBBB..BBBB..BBBB..BBBB..BB..S", "S..BBBB..BBBB..BBBB..BBBB..BB..S", "S..............................S",
-    "S..............................S", "S..BBBB..BBBB..BBBB..BBBB......S", "S..BBBB..BBBB..BBBB..BBBB......S",
-    "S..............................S", "S.....BB....BBBB...BBBB..BB....S", "S.....BB....BBBB...BBBB..BB....S",
-    "S..............................S", "S..............................S", "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "S..............................S",
+    "S..BBBB....BB.....BBBB...BBBB..S",
+    "S..BBBB....BB.....BBBB...BBBB..S",
+    "S..........BB..................S",
+    "S..........BB..................S",
+    "S..BBBB..BBBB..BBBB..BBBB..BB..S",
+    "S..BBBB..BBBB..BBBB..BBBB..BB..S",
+    "S..............................S",
+    "S..............................S",
+    "S..BBBB..BBBB..BBBB..BBBB......S",
+    "S..BBBB..BBBB..BBBB..BBBB......S",
+    "S..............................S",
+    "S.....BB....BBBB...BBBB..BB....S",
+    "S.....BB....BBBB...BBBB..BB....S",
+    "S..............................S",
+    "S.............BBBB.............S", // 16 строка: кирпичи сверху от Орла
+    "SSSSSSSSSSSSSBBBBSSSSSSSSSSSSSSS"  // 17 строка: база (40x40) и кирпичи по бокам (всего 8 символов 'B')
 };
+// (Для базы оставим пустое место в строке 17, там где не 'B' и не 'S', будет стоять Орел)
 
 void Map::Init() {
     offset.x = 0.0f; offset.y = 0.0f;
@@ -44,13 +57,16 @@ void Map::Draw() {
             else if (tiles[row][col] == TILE_STEEL) DrawSteelTile(r);
         }
     }
-    // Рисуем Орла
+    
+    // Рисуем Орла (40x40)
     Rectangle eagle = GetEagleRect();
     DrawRectangleRec(eagle, DARKBROWN);
     DrawRectangleLinesEx(eagle, 2, BLACK);
-    DrawTriangle({ eagle.x + 40, eagle.y + 10 }, { eagle.x + 10, eagle.y + 70 }, { eagle.x + 70, eagle.y + 70 }, YELLOW);
+    // Простая имитация Орла в тайле 40x40
+    DrawTriangle({ eagle.x + 20, eagle.y + 5 }, { eagle.x + 5, eagle.y + 35 }, { eagle.x + 35, eagle.y + 35 }, YELLOW);
 }
 
+// Проверяем, есть ли стены вокруг
 bool Map::CheckRectCollision(Rectangle rect) const {
     int minCol = (int)((rect.x - offset.x) / TILE_SIZE);
     int maxCol = (int)((rect.x + rect.width  - 1 - offset.x) / TILE_SIZE);
