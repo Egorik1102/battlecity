@@ -20,7 +20,7 @@ void Game::Init() {
     map->Init();
 
     Rectangle eagle = map->GetEagleRect();
-    Vector2 startPos = { eagle.x + eagle.width + 40, eagle.y + eagle.height / 2 };
+    Vector2 startPos = { eagle.x - 40.0f, eagle.y }; 
     player = new Tank(startPos);
 
     spawnPoints = {
@@ -34,6 +34,7 @@ void Game::Init() {
 
     enemies.clear();
     enemiesToSpawn = 20;
+    volume = 0.5f;
 }
 
 void Game::SpawnEnemy() {
@@ -76,13 +77,27 @@ void Game::Update(float dt) {
 
     if (state == GameState::Playing) {
         StopMusicStream(musicMenu);
-        if (!IsMusicStreamPlaying(musicGame)) { SetMusicVolume(musicGame, 0.3f); PlayMusicStream(musicGame); }
+        if (!IsMusicStreamPlaying(musicGame)) { SetMusicVolume(musicGame, volume); PlayMusicStream(musicGame); }
     }
 
     if (state == GameState::Paused) {
         if (IsKeyPressed(KEY_P)) state = GameState::Playing;
         if (IsKeyPressed(KEY_R)) { Restart(); state = GameState::Playing; }
         if (IsKeyPressed(KEY_M)) { state = GameState::Menu; menu->Reset(); }
+        
+        // Регулятор громкости (Стрелки влево/вправо)
+        if (IsKeyPressed(KEY_RIGHT)) { 
+            volume += 0.1f; if (volume > 1.0f) volume = 1.0f; 
+            SetMusicVolume(musicGame, volume); 
+            SetSoundVolume(soundShoot, volume); SetSoundVolume(soundExplosion, volume); 
+            SetSoundVolume(soundGameOver, volume); SetSoundVolume(soundPierce, volume);
+        }
+        if (IsKeyPressed(KEY_LEFT)) { 
+            volume -= 0.1f; if (volume < 0.0f) volume = 0.0f; 
+            SetMusicVolume(musicGame, volume); 
+            SetSoundVolume(soundShoot, volume); SetSoundVolume(soundExplosion, volume); 
+            SetSoundVolume(soundGameOver, volume); SetSoundVolume(soundPierce, volume);
+        }
         return;
     }
     if (state == GameState::GameOver || state == GameState::Victory) {
@@ -159,7 +174,11 @@ void Game::Update(float dt) {
                     if (&other == &e || !other.active) continue;
                     if (CheckCollisionRecs(e.GetRect(), other.GetRect())) { e.pos = oldEnemyPos; e.moveTimer = 0.0f; break; }
                 }
-                if (e.shootCooldown <= 0.0f) { enemyBullets.push_back(Bullet(e.pos, e.bodyAngle)); e.shootCooldown = 2.0f; }
+                
+                if (e.shootCooldown <= 0.0f) { 
+                    enemyBullets.push_back(Bullet(e.pos, e.bodyAngle)); 
+                    e.shootCooldown = 2.0f; 
+                }
 
                 for (auto& b : bullets) {
                     if (b.active && CheckCollisionRecs(e.GetRect(), {b.pos.x, b.pos.y, 8, 8})) {
@@ -200,10 +219,11 @@ void Game::Draw() {
 
     if (state == GameState::Paused) {
         DrawRectangle(0, 0, screenWidth, screenHeight, { 0, 0, 0, 200 });
-        DrawText("PAUSED", screenWidth/2 - 80, screenHeight/2 - 80, 50, WHITE);
-        DrawText("P - Resume", screenWidth/2 - 70, screenHeight/2, 20, LIGHTGRAY);
-        DrawText("R - Restart Level", screenWidth/2 - 90, screenHeight/2 + 30, 20, LIGHTGRAY);
-        DrawText("M - Main Menu", screenWidth/2 - 75, screenHeight/2 + 60, 20, LIGHTGRAY);
+        DrawText("PAUSED", screenWidth/2 - 80, screenHeight/2 - 100, 50, WHITE);
+        DrawText("P - Resume", screenWidth/2 - 70, screenHeight/2 - 30, 20, LIGHTGRAY);
+        DrawText("R - Restart Level", screenWidth/2 - 90, screenHeight/2, 20, LIGHTGRAY);
+        DrawText("M - Main Menu", screenWidth/2 - 75, screenHeight/2 + 30, 20, LIGHTGRAY);
+        DrawText(TextFormat("Volume: %d%% (LEFT/RIGHT arrows)", (int)(volume * 100)), screenWidth/2 - 150, screenHeight/2 + 70, 20, YELLOW);
     }
     if (state == GameState::GameOver) {
         DrawRectangle(0, 0, screenWidth, screenHeight, { 0, 0, 0, 200 });

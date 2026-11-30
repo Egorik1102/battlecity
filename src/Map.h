@@ -1,4 +1,3 @@
-
 #pragma once
 #include "raylib.h"
 
@@ -25,8 +24,8 @@ public:
     int GetWidthPx()  const { return MAP_COLS * TILE_SIZE; }
     int GetHeightPx() const { return MAP_ROWS * TILE_SIZE; }
 
-    // База (Орел)
+    // База (Орел) — теперь 40x40 (1 тайл) внизу по центру
     Rectangle GetEagleRect() const {
-        return { (float)(MAP_COLS * TILE_SIZE / 2 - 40), (float)(MAP_ROWS * TILE_SIZE - 80), 80, 80 };
+        return { (float)(15 * TILE_SIZE), (float)(17 * TILE_SIZE), 40, 40 };
     }
 };
