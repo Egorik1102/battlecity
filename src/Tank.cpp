@@ -50,7 +50,7 @@ void Tank::Draw() {
 }
 
 Rectangle Tank::GetRect() const { 
-    // УМЕНЬШЕННЫЙ ХИТБОКС (36x36) для проезда в щели
+    // УМЕНЬШЕННЫЙ ХИТБОКС (36x36)
     return { pos.x - 18, pos.y - 18, 36, 36 }; 
 }
 
