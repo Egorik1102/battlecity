@@ -48,17 +48,14 @@ void Enemy::Draw() {
 
     if (spawnTimer > 0.0f) {
         float progress = 1.0f - (spawnTimer / 1.5f);
-        // Простая анимация спавна (круг)
         DrawCircleV(pos, 20.0f * progress, WHITE);
         return;
     }
 
-    // НАШ КЛАССИЧЕСКИЙ ТАНК, НО СЕРЫЙ
-    Color bodyColor = { 200, 200, 200, 255 };  // Светло-серый
-    Color turretColor = { 120, 120, 120, 255 }; // Темно-серый
-    Color trackColor = DARKGRAY;               // Темные гусеницы
+    Color bodyColor = { 200, 200, 200, 255 };
+    Color turretColor = { 120, 120, 120, 255 };
+    Color trackColor = DARKGRAY;
 
-    // Гусеницы
     if (bodyAngle == 0.0f || bodyAngle == 180.0f) {
         DrawRectangle(pos.x - 20, pos.y - 22, 40, 6, trackColor);
         DrawRectangle(pos.x - 20, pos.y + 16, 40, 6, trackColor);
@@ -67,23 +64,18 @@ void Enemy::Draw() {
         DrawRectangle(pos.x + 16, pos.y - 20, 6, 40, trackColor);
     }
 
-    // Корпус
     Rectangle body = { pos.x, pos.y, 36, 36 }; 
     DrawRectanglePro(body, { 18, 18 }, bodyAngle + 90.0f, bodyColor); 
-    
-    // Башня
     DrawCircleV(pos, 10, turretColor);
     
-    // Пушка
     float radians = bodyAngle * DEG2RAD;
     Vector2 barrelEnd = { pos.x + cosf(radians) * 25, pos.y + sinf(radians) * 25 };
     DrawLineEx(pos, barrelEnd, 6.0f, turretColor);
 }
 
-Rectangle Enemy::GetRect() const { return { pos.x - 18, pos.y - 18, 36, 36 }; }
-void Enemy::TakeDamage(int dmg) { hp -= dmg; if (hp <= 0) active = false; }
 Rectangle Enemy::GetRect() const {
-    return { pos.x - 20, pos.y - 20, 40, 40 };
+    // УМЕНЬШЕННЫЙ ХИТБОКС (36x36)
+    return { pos.x - 18, pos.y - 18, 36, 36 };
 }
 
 void Enemy::TakeDamage(int dmg) {
