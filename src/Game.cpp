@@ -18,7 +18,6 @@ Game::Game() {
 void Game::Init() {
     map = new Map();
     map->Init();
-
     Rectangle eagle = map->GetEagleRect();
     Vector2 startPos = { eagle.x - 80.0f, eagle.y }; 
     player = new Tank(startPos);
@@ -31,7 +30,6 @@ void Game::Init() {
         { map->offset.x + 3  * Map::TILE_SIZE + Map::TILE_SIZE / 2.0f, map->offset.y + 3 * Map::TILE_SIZE + Map::TILE_SIZE / 2.0f },
         { map->offset.x + 28 * Map::TILE_SIZE + Map::TILE_SIZE / 2.0f, map->offset.y + 3 * Map::TILE_SIZE + Map::TILE_SIZE / 2.0f }
     };
-
     enemies.clear();
     enemiesToSpawn = 20;
     lives = 3;
@@ -39,7 +37,8 @@ void Game::Init() {
 }
 
 void Game::RespawnPlayer() {
-    lives--; if (soundEnabled) PlaySound(soundExplosion);
+    lives--;
+    if (soundEnabled) PlaySound(soundExplosion);
     if (lives > 0) {
         delete player;
         Rectangle eagle = map->GetEagleRect();
@@ -136,8 +135,10 @@ void Game::Update(float dt) {
             if (player->pos.y < minY) player->pos.y = minY; if (player->pos.y > maxY) player->pos.y = maxY;
         }
 
-        if (player && player->hp > 0 && IsKeyPressed(KEY_SPACE) && bullets.size() < 5) {
+        // КУЛДАУН ВЫСТРЕЛА (1 секунда)
+        if (player && player->hp > 0 && IsKeyPressed(KEY_SPACE) && bullets.size() < 5 && player->shootTimer >= 1.0f) {
             bullets.push_back(Bullet(player->pos, player->bodyAngle));
+            player->shootTimer = 0.0f; // Сброс таймера
             if (soundEnabled) PlaySound(soundShoot);
         }
 
@@ -189,8 +190,9 @@ void Game::Update(float dt) {
                     e.shootCooldown = 2.0f; 
                 }
 
+                // НЕУЯЗВИМОСТЬ ПРИ СПАВНЕ (если spawnTimer > 0, пуля не бьет врага)
                 for (auto& b : bullets) {
-                    if (b.active && CheckCollisionRecs(e.GetRect(), {b.pos.x, b.pos.y, 8, 8})) {
+                    if (b.active && e.spawnTimer <= 0.0f && CheckCollisionRecs(e.GetRect(), {b.pos.x, b.pos.y, 8, 8})) {
                         e.TakeDamage(1);
                         b.active = false;
                         if (soundEnabled) {
@@ -202,9 +204,7 @@ void Game::Update(float dt) {
             }
         }
 
-        if (player && player->hp <= 0) {
-            RespawnPlayer();
-        }
+        if (player && player->hp <= 0) RespawnPlayer();
 
         bool allEnemiesDead = true;
         for (const auto& e : enemies) if (e.active) allEnemiesDead = false;
@@ -222,7 +222,6 @@ void Game::Draw() {
     for (auto& b : enemyBullets) b.Draw();
     for (auto& e : enemies) e.Draw();
 
-    // === HUD СПРАВА (от 1280 до 1400) ===
     int hudX = 1280;
     DrawRectangle(hudX, 0, 120, screenHeight, { 40, 40, 40, 255 });
     DrawLine(hudX, 0, hudX, screenHeight, DARKGRAY);
@@ -231,18 +230,14 @@ void Game::Draw() {
     int iconSize = 16;
     int iconSpacing = 20;
     for (int i = 0; i < enemiesToSpawn && i < 20; ++i) {
-        int col = i / 10; // 2 колонки по 10
-        int row = i % 10;
+        int col = i / 10; int row = i % 10;
         DrawRectangle(hudX + 20 + col * 30, 50 + row * iconSpacing, iconSize, iconSize, DARKGRAY);
-        DrawRectangleLines(hudX + 20 + col * 30, 50 + row * iconSpacing, iconSize, iconSize, BLACK);
     }
 
     DrawText("LIVES", hudX + 20, 300, 20, LIGHTGRAY);
     for (int i = 0; i < lives; ++i) {
-        int hx = hudX + 30 + i * 25;
-        int hy = 340;
-        DrawCircle(hx, hy, 8, RED);
-        DrawCircle(hx + 14, hy, 8, RED);
+        int hx = hudX + 30 + i * 25; int hy = 340;
+        DrawCircle(hx, hy, 8, RED); DrawCircle(hx + 14, hy, 8, RED);
         DrawTriangle({ (float)hx, (float)hy + 14 }, { (float)(hx + 14), (float)hy + 14 }, { (float)(hx + 7), (float)hy + 30 }, RED);
     }
 
