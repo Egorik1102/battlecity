@@ -80,6 +80,8 @@ void Enemy::Draw() {
     DrawLineEx(pos, barrelEnd, 6.0f, turretColor);
 }
 
+Rectangle Enemy::GetRect() const { return { pos.x - 18, pos.y - 18, 36, 36 }; }
+void Enemy::TakeDamage(int dmg) { hp -= dmg; if (hp <= 0) active = false; }
 Rectangle Enemy::GetRect() const {
     return { pos.x - 20, pos.y - 20, 40, 40 };
 }
