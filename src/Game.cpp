@@ -20,7 +20,7 @@ void Game::Init() {
     map->Init();
 
     Rectangle eagle = map->GetEagleRect();
-    Vector2 startPos = { eagle.x - 40.0f, eagle.y }; 
+    Vector2 startPos = { eagle.x - 80.0f, eagle.y }; 
     player = new Tank(startPos);
 
     spawnPoints = {
@@ -34,7 +34,21 @@ void Game::Init() {
 
     enemies.clear();
     enemiesToSpawn = 20;
+    lives = 3;
     volume = 0.5f;
+}
+
+void Game::RespawnPlayer() {
+    lives--; if (soundEnabled) PlaySound(soundExplosion);
+    if (lives > 0) {
+        delete player;
+        Rectangle eagle = map->GetEagleRect();
+        Vector2 startPos = { eagle.x - 80.0f, eagle.y }; 
+        player = new Tank(startPos);
+    } else {
+        state = GameState::GameOver;
+        if (soundEnabled) PlaySound(soundGameOver);
+    }
 }
 
 void Game::SpawnEnemy() {
@@ -44,7 +58,7 @@ void Game::SpawnEnemy() {
         Vector2 sp = spawnPoints[idx];
         Rectangle spawnRect = { sp.x - 20, sp.y - 20, 40, 40 };
         if (map->CheckRectCollision(spawnRect)) continue;
-        if (player && CheckCollisionRecs(spawnRect, player->GetRect())) continue;
+        if (player && player->hp > 0 && CheckCollisionRecs(spawnRect, player->GetRect())) continue;
         bool occupied = false;
         for (const auto& e : enemies) {
             if (e.active && CheckCollisionRecs(spawnRect, e.GetRect())) { occupied = true; break; }
@@ -85,18 +99,13 @@ void Game::Update(float dt) {
         if (IsKeyPressed(KEY_R)) { Restart(); state = GameState::Playing; }
         if (IsKeyPressed(KEY_M)) { state = GameState::Menu; menu->Reset(); }
         
-        // Регулятор громкости (Стрелки влево/вправо)
         if (IsKeyPressed(KEY_RIGHT)) { 
             volume += 0.1f; if (volume > 1.0f) volume = 1.0f; 
-            SetMusicVolume(musicGame, volume); 
-            SetSoundVolume(soundShoot, volume); SetSoundVolume(soundExplosion, volume); 
-            SetSoundVolume(soundGameOver, volume); SetSoundVolume(soundPierce, volume);
+            SetMusicVolume(musicGame, volume); SetSoundVolume(soundShoot, volume); SetSoundVolume(soundExplosion, volume); SetSoundVolume(soundGameOver, volume); SetSoundVolume(soundPierce, volume);
         }
         if (IsKeyPressed(KEY_LEFT)) { 
             volume -= 0.1f; if (volume < 0.0f) volume = 0.0f; 
-            SetMusicVolume(musicGame, volume); 
-            SetSoundVolume(soundShoot, volume); SetSoundVolume(soundExplosion, volume); 
-            SetSoundVolume(soundGameOver, volume); SetSoundVolume(soundPierce, volume);
+            SetMusicVolume(musicGame, volume); SetSoundVolume(soundShoot, volume); SetSoundVolume(soundExplosion, volume); SetSoundVolume(soundGameOver, volume); SetSoundVolume(soundPierce, volume);
         }
         return;
     }
@@ -114,7 +123,7 @@ void Game::Update(float dt) {
             if (activeEnemies < 4) { SpawnEnemy(); enemiesToSpawn--; }
         }
 
-        if (player) {
+        if (player && player->hp > 0) {
             Vector2 oldPos = player->pos;
             player->Update(dt);
             if (map->CheckRectCollision(player->GetRect())) player->pos = oldPos;
@@ -127,7 +136,7 @@ void Game::Update(float dt) {
             if (player->pos.y < minY) player->pos.y = minY; if (player->pos.y > maxY) player->pos.y = maxY;
         }
 
-        if (IsKeyPressed(KEY_SPACE) && bullets.size() < 5) {
+        if (player && player->hp > 0 && IsKeyPressed(KEY_SPACE) && bullets.size() < 5) {
             bullets.push_back(Bullet(player->pos, player->bodyAngle));
             if (soundEnabled) PlaySound(soundShoot);
         }
@@ -144,8 +153,8 @@ void Game::Update(float dt) {
             if (b.active) {
                 if (map->IsSolidAt(b.pos.x, b.pos.y)) {
                     int col, row; map->WorldToTile(b.pos.x, b.pos.y, col, row); map->DamageTile(col, row); b.active = false;
-                } else if (CheckCollisionRecs({b.pos.x - 4, b.pos.y - 4, 8, 8}, player->GetRect())) {
-                    player->TakeDamage(10); b.active = false;
+                } else if (player && player->hp > 0 && CheckCollisionRecs({b.pos.x - 4, b.pos.y - 4, 8, 8}, player->GetRect())) {
+                    player->TakeDamage(100); b.active = false;
                 } else if (CheckCollisionRecs({b.pos.x - 4, b.pos.y - 4, 8, 8}, map->GetEagleRect())) {
                     b.active = false; state = GameState::GameOver; if (soundEnabled) PlaySound(soundGameOver);
                 }
@@ -193,7 +202,9 @@ void Game::Update(float dt) {
             }
         }
 
-        if (player->hp <= 0) { state = GameState::GameOver; if (soundEnabled) PlaySound(soundGameOver); }
+        if (player && player->hp <= 0) {
+            RespawnPlayer();
+        }
 
         bool allEnemiesDead = true;
         for (const auto& e : enemies) if (e.active) allEnemiesDead = false;
@@ -206,34 +217,52 @@ void Game::Draw() {
     if (state == GameState::Menu) { menu->Draw(); return; }
 
     if (map) map->Draw();
-    if (player) player->Draw();
+    if (player && player->hp > 0) player->Draw();
     for (auto& b : bullets) b.Draw();
     for (auto& b : enemyBullets) b.Draw();
     for (auto& e : enemies) e.Draw();
 
-    if (player) {
-        DrawText(TextFormat("HP: %d", player->hp), 20, screenHeight - 40, 30, WHITE);
-        DrawText("SPACE - shoot", screenWidth - 200, screenHeight - 40, 20, LIGHTGRAY);
-        DrawText(TextFormat("Enemies left: %d", enemiesToSpawn), 20, 20, 20, LIGHTGRAY);
+    // === HUD СПРАВА (от 1280 до 1400) ===
+    int hudX = 1280;
+    DrawRectangle(hudX, 0, 120, screenHeight, { 40, 40, 40, 255 });
+    DrawLine(hudX, 0, hudX, screenHeight, DARKGRAY);
+
+    DrawText("ENEMIES", hudX + 20, 20, 20, LIGHTGRAY);
+    int iconSize = 16;
+    int iconSpacing = 20;
+    for (int i = 0; i < enemiesToSpawn && i < 20; ++i) {
+        int col = i / 10; // 2 колонки по 10
+        int row = i % 10;
+        DrawRectangle(hudX + 20 + col * 30, 50 + row * iconSpacing, iconSize, iconSize, DARKGRAY);
+        DrawRectangleLines(hudX + 20 + col * 30, 50 + row * iconSpacing, iconSize, iconSize, BLACK);
+    }
+
+    DrawText("LIVES", hudX + 20, 300, 20, LIGHTGRAY);
+    for (int i = 0; i < lives; ++i) {
+        int hx = hudX + 30 + i * 25;
+        int hy = 340;
+        DrawCircle(hx, hy, 8, RED);
+        DrawCircle(hx + 14, hy, 8, RED);
+        DrawTriangle({ (float)hx, (float)hy + 14 }, { (float)(hx + 14), (float)hy + 14 }, { (float)(hx + 7), (float)hy + 30 }, RED);
     }
 
     if (state == GameState::Paused) {
-        DrawRectangle(0, 0, screenWidth, screenHeight, { 0, 0, 0, 200 });
-        DrawText("PAUSED", screenWidth/2 - 80, screenHeight/2 - 100, 50, WHITE);
-        DrawText("P - Resume", screenWidth/2 - 70, screenHeight/2 - 30, 20, LIGHTGRAY);
-        DrawText("R - Restart Level", screenWidth/2 - 90, screenHeight/2, 20, LIGHTGRAY);
-        DrawText("M - Main Menu", screenWidth/2 - 75, screenHeight/2 + 30, 20, LIGHTGRAY);
-        DrawText(TextFormat("Volume: %d%% (LEFT/RIGHT arrows)", (int)(volume * 100)), screenWidth/2 - 150, screenHeight/2 + 70, 20, YELLOW);
+        DrawRectangle(0, 0, 1280, screenHeight, { 0, 0, 0, 200 });
+        DrawText("PAUSED", 640 - 80, screenHeight/2 - 100, 50, WHITE);
+        DrawText("P - Resume", 640 - 70, screenHeight/2 - 30, 20, LIGHTGRAY);
+        DrawText("R - Restart Level", 640 - 90, screenHeight/2, 20, LIGHTGRAY);
+        DrawText("M - Main Menu", 640 - 75, screenHeight/2 + 30, 20, LIGHTGRAY);
+        DrawText(TextFormat("Volume: %d%% (LEFT/RIGHT arrows)", (int)(volume * 100)), 640 - 150, screenHeight/2 + 70, 20, YELLOW);
     }
     if (state == GameState::GameOver) {
-        DrawRectangle(0, 0, screenWidth, screenHeight, { 0, 0, 0, 200 });
-        DrawText("GAME OVER", screenWidth/2 - 100, screenHeight/2 - 20, 40, RED);
-        DrawText("Press ENTER to return to Menu", screenWidth/2 - 150, screenHeight/2 + 40, 20, WHITE);
+        DrawRectangle(0, 0, 1280, screenHeight, { 0, 0, 0, 200 });
+        DrawText("GAME OVER", 640 - 100, screenHeight/2 - 20, 40, RED);
+        DrawText("Press ENTER to return to Menu", 640 - 150, screenHeight/2 + 40, 20, WHITE);
     }
     if (state == GameState::Victory) {
-        DrawRectangle(0, 0, screenWidth, screenHeight, { 0, 100, 0, 200 });
-        DrawText("VICTORY!", screenWidth/2 - 100, screenHeight/2 - 20, 50, GOLD);
-        DrawText("Press ENTER to return to Menu", screenWidth/2 - 150, screenHeight/2 + 40, 20, WHITE);
+        DrawRectangle(0, 0, 1280, screenHeight, { 0, 100, 0, 200 });
+        DrawText("VICTORY!", 640 - 100, screenHeight/2 - 20, 50, GOLD);
+        DrawText("Press ENTER to return to Menu", 640 - 150, screenHeight/2 + 40, 20, WHITE);
     }
 }
 
