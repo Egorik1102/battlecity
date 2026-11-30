@@ -13,7 +13,8 @@ add_executable(battlecity
     src/Map.cpp
     src/Bullet.cpp
     src/Menu.cpp
-    src/Enemy.cpp	
+    src/Enemy.cpp
+    src/Sprites.cpp
 )
 
 target_link_libraries(battlecity PRIVATE raylib)
