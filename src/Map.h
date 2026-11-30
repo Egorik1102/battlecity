@@ -2,14 +2,12 @@
 #include "raylib.h"
 
 enum TileType {
-    TILE_EMPTY = 0,   // пусто
-    TILE_BRICK = 1,   // кирпич (разрушаемый)
-    TILE_STEEL = 2    // сталь (неразрушаемый)
+    TILE_EMPTY = 0, TILE_BRICK = 1, TILE_STEEL = 2
 };
 
 class Map {
 public:
-    static const int MAP_COLS = 32;
+    static const int MAP_COLS = 32; // Возвращаем 32 (1280px)
     static const int MAP_ROWS = 18;
     static const int TILE_SIZE = 40;
 
@@ -25,4 +23,9 @@ public:
     void WorldToTile(float worldX, float worldY, int& col, int& row) const;
     int GetWidthPx()  const { return MAP_COLS * TILE_SIZE; }
     int GetHeightPx() const { return MAP_ROWS * TILE_SIZE; }
+
+    // База (Орел) — внизу по центру (col=15)
+    Rectangle GetEagleRect() const {
+        return { (float)(15 * TILE_SIZE), (float)(16 * TILE_SIZE), 40, 40 };
+    }
 };
