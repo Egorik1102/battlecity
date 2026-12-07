@@ -208,7 +208,21 @@ void Game::Update(float dt) {
 
         bool allEnemiesDead = true;
         for (const auto& e : enemies) if (e.active) allEnemiesDead = false;
-        if (enemiesToSpawn == 0 && allEnemiesDead) state = GameState::Victory;
+        
+        // ПЕРЕХОД НА НОВЫЙ УРОВЕНЬ
+        if (enemiesToSpawn == 0 && allEnemiesDead) {
+            map->NextLevel();
+            if (map->currentLevel >= 3) {
+                state = GameState::Victory; // Победа после 4 уровня
+            } else {
+                enemies.clear(); enemyBullets.clear(); bullets.clear();
+                enemiesToSpawn = 20;
+                // Респавн игрока у базы
+                delete player;
+                Vector2 startPos = { map->GetEagleRect().x - 80.0f, map->GetEagleRect().y };
+                player = new Tank(startPos);
+            }
+        }
     }
 }
 

@@ -1,0 +1,89 @@
+#pragma once
+
+// Шаблоны карт для 4 уровней (32x18)
+static const char* LEVEL_MAPS[4][18] = {
+    // Уровень 1 (Наша текущая карта)
+    {
+        "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+        "S..............................S",
+        "S..BBBB....BB.....BBBB...BBBB..S",
+        "S..BBBB....BB.....BBBB...BBBB..S",
+        "S..........BB..................S",
+        "S..........BB..................S",
+        "S..BBBB..BBBB..BBBB..BBBB..BB..S",
+        "S..BBBB..BBBB..BBBB..BBBB..BB..S",
+        "S..............................S",
+        "S..............................S",
+        "S..BBBB..BBBB..BBBB..BBBB......S",
+        "S..BBBB..BBBB..BBBB..BBBB......S",
+        "S..............................S",
+        "S.....BB....BBBB...BBBB..BB....S",
+        "S.....BB....BBBB...BBBB..BB....S",
+        "S.............BBB..............S",
+        "S.............B.B..............S",
+        "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+    },
+    // Уровень 2 (Крепость)
+    {
+        "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+        "S........SS........SS..........S",
+        "S.BBBB...SS..BBBB..SS..BBBB....S",
+        "S.BBBB...SS..BBBB..SS..BBBB....S",
+        "S........SS........SS..........S",
+        "S..SS....SS....SS..SS....SS....S",
+        "S..SS....SS....SS..SS....SS....S",
+        "S..............................S",
+        "S....BBBBBBBBBBBBBBBBBBBBBB....S",
+        "S....BBBBBBBBBBBBBBBBBBBBBB....S",
+        "S..............................S",
+        "S..SS....SS....SS..SS....SS....S",
+        "S..SS....SS....SS..SS....SS....S",
+        "S........SS........SS..........S",
+        "S.BBBB...SS..BBBB..SS..BBBB....S",
+        "S.............BBB..............S",
+        "S.............B.B..............S",
+        "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+    },
+    // Уровень 3 (Лабиринт)
+    {
+        "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+        "S..............................S",
+        "S..BBBBBBBB..BBBBBBBB..BBBBBB..S",
+        "S..BBBBBBBB..BBBBBBBB..BBBBBB..S",
+        "S.....BB........BB........BB...S",
+        "S.....BB........BB........BB...S",
+        "S..SS.BB..SSSS..BB..SSSS..BB...S",
+        "S..SS.BB..SSSS..BB..SSSS..BB...S",
+        "S..SS.BB........BB........BB...S",
+        "S..SS.BB........BB........BB...S",
+        "S..BBBBBBBB..BBBBBBBB..BBBBBB..S",
+        "S..BBBBBBBB..BBBBBBBB..BBBBBB..S",
+        "S..............................S",
+        "S..BB..SS..BB..SS..BB..SS..BB..S",
+        "S..BB..SS..BB..SS..BB..SS..BB..S",
+        "S.............BBB..............S",
+        "S.............B.B..............S",
+        "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+    },
+    // Уровень 4 (Финальный босс)
+    {
+        "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+        "S..BBBB....BBBBBBBB....BBBB....S",
+        "S..BBBB....BBBBBBBB....BBBB....S",
+        "S........SS........SS..........S",
+        "S........SS........SS..........S",
+        "S..SS....SS....SS..SS....SS....S",
+        "S..SS....SS....SS..SS....SS....S",
+        "S..............................S",
+        "S....BBBB..SSSSSSSS..BBBB......S",
+        "S....BBBB..SSSSSSSS..BBBB......S",
+        "S..............................S",
+        "S..SS....SS....SS..SS....SS....S",
+        "S..SS....SS....SS..SS....SS....S",
+        "S........SS........SS..........S",
+        "S..BBBB....BBBBBBBB....BBBB....S",
+        "S.............BBB..............S",
+        "S.............B.B..............S",
+        "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+    }
+};
