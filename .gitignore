@@ -15,3 +15,4 @@ build/
 # Системный мусор
 .DS_Store
 Thumbs.db*.zip
+*.zip
