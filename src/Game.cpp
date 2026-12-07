@@ -136,7 +136,7 @@ void Game::Update(float dt) {
         }
 
         // КУЛДАУН ВЫСТРЕЛА (1 секунда)
-        if (player && player->hp > 0 && IsKeyPressed(KEY_SPACE) && bullets.size() < 5 && player->shootTimer >= 1.0f) {
+        if (player && player->hp > 0 && IsKeyPressed(KEY_SPACE) && bullets.size() < 5 && player->shootTimer >= 0.0f) {
             bullets.push_back(Bullet(player->pos, player->bodyAngle));
             player->shootTimer = 0.0f; // Сброс таймера
             if (soundEnabled) PlaySound(soundShoot);
@@ -212,10 +212,10 @@ void Game::Update(float dt) {
         // ПЕРЕХОД НА НОВЫЙ УРОВЕНЬ
         if (enemiesToSpawn == 0 && allEnemiesDead) {
             map->NextLevel();
-            if (map->currentLevel >= 3) {
+            if (map->currentLevel >= 4) {
                 state = GameState::Victory; // Победа после 4 уровня
             } else {
-                enemies.clear(); enemyBullets.clear(); bullets.clear();
+                enemies.clear(); enemyBullets.clear(); bullets.clear(); lives = 3;
                 enemiesToSpawn = 20;
                 // Респавн игрока у базы
                 delete player;

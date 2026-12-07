@@ -4,7 +4,7 @@ project(battlecity CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(raylib REQUIRED)
+add_subdirectory(raylib)
 
 add_executable(battlecity
     src/main.cpp
