@@ -34,6 +34,8 @@ void Game::Init() {
     enemiesToSpawn = 20;
     lives = 3;
     volume = 0.5f;
+    score = 0;
+    totalKills = 0;
 }
 
 void Game::RespawnPlayer() {
@@ -108,8 +110,23 @@ void Game::Update(float dt) {
         }
         return;
     }
+    
     if (state == GameState::GameOver || state == GameState::Victory) {
         if (IsKeyPressed(KEY_ENTER)) { state = GameState::Menu; menu->Reset(); }
+        return;
+    }
+
+    if (state == GameState::LevelClear) {
+        if (IsKeyPressed(KEY_ENTER)) {
+            map->NextLevel();
+            enemies.clear(); enemyBullets.clear(); bullets.clear();
+            enemiesToSpawn = 20;
+            lives = 3;
+            delete player;
+            Vector2 startPos = { map->GetEagleRect().x - 80.0f, map->GetEagleRect().y };
+            player = new Tank(startPos);
+            state = GameState::Playing;
+        }
         return;
     }
 
@@ -135,10 +152,9 @@ void Game::Update(float dt) {
             if (player->pos.y < minY) player->pos.y = minY; if (player->pos.y > maxY) player->pos.y = maxY;
         }
 
-        // КУЛДАУН ВЫСТРЕЛА (1 секунда)
-        if (player && player->hp > 0 && IsKeyPressed(KEY_SPACE) && bullets.size() < 5 && player->shootTimer >= 0.0f) {
+        if (player && player->hp > 0 && IsKeyPressed(KEY_SPACE) && bullets.size() < 5 && player->shootTimer >= 1.0f) {
             bullets.push_back(Bullet(player->pos, player->bodyAngle));
-            player->shootTimer = 0.0f; // Сброс таймера
+            player->shootTimer = 0.0f;
             if (soundEnabled) PlaySound(soundShoot);
         }
 
@@ -190,11 +206,14 @@ void Game::Update(float dt) {
                     e.shootCooldown = 2.0f; 
                 }
 
-                // НЕУЯЗВИМОСТЬ ПРИ СПАВНЕ (если spawnTimer > 0, пуля не бьет врага)
                 for (auto& b : bullets) {
                     if (b.active && e.spawnTimer <= 0.0f && CheckCollisionRecs(e.GetRect(), {b.pos.x, b.pos.y, 8, 8})) {
                         e.TakeDamage(1);
                         b.active = false;
+                        if (!e.active) { // Если враг убит
+                            score += 100;
+                            totalKills++;
+                        }
                         if (soundEnabled) {
                             PlaySound(soundExplosion);
                             if (rand() % 100 < 20) PlaySound(soundPierce);
@@ -209,18 +228,12 @@ void Game::Update(float dt) {
         bool allEnemiesDead = true;
         for (const auto& e : enemies) if (e.active) allEnemiesDead = false;
         
-        // ПЕРЕХОД НА НОВЫЙ УРОВЕНЬ
         if (enemiesToSpawn == 0 && allEnemiesDead) {
-            map->NextLevel();
-            if (map->currentLevel >= 4) {
-                state = GameState::Victory; // Победа после 4 уровня
+            if (map->currentLevel < 3) {
+                state = GameState::LevelClear;
             } else {
-                enemies.clear(); enemyBullets.clear(); bullets.clear(); lives = 3;
-                enemiesToSpawn = 20;
-                // Респавн игрока у базы
-                delete player;
-                Vector2 startPos = { map->GetEagleRect().x - 80.0f, map->GetEagleRect().y };
-                player = new Tank(startPos);
+                score += lives * 200; // Бонус за жизни
+                state = GameState::Victory;
             }
         }
     }
@@ -255,6 +268,15 @@ void Game::Draw() {
         DrawTriangle({ (float)hx, (float)hy + 14 }, { (float)(hx + 14), (float)hy + 14 }, { (float)(hx + 7), (float)hy + 30 }, RED);
     }
 
+    DrawText(TextFormat("SCORE: %d", score), hudX + 10, 400, 16, WHITE);
+    DrawText(TextFormat("KILLS: %d", totalKills), hudX + 10, 420, 16, LIGHTGRAY);
+
+    if (state == GameState::LevelClear) {
+        DrawRectangle(0, 0, 1280, screenHeight, { 0, 0, 0, 200 });
+        DrawText("LEVEL CLEAR!", 640 - 150, screenHeight/2 - 60, 50, GOLD);
+        DrawText(TextFormat("Kills: %d  Score: %d", totalKills, score), 640 - 150, screenHeight/2, 30, WHITE);
+        DrawText("Press ENTER to continue", 640 - 150, screenHeight/2 + 60, 20, LIGHTGRAY);
+    }
     if (state == GameState::Paused) {
         DrawRectangle(0, 0, 1280, screenHeight, { 0, 0, 0, 200 });
         DrawText("PAUSED", 640 - 80, screenHeight/2 - 100, 50, WHITE);
@@ -266,12 +288,14 @@ void Game::Draw() {
     if (state == GameState::GameOver) {
         DrawRectangle(0, 0, 1280, screenHeight, { 0, 0, 0, 200 });
         DrawText("GAME OVER", 640 - 100, screenHeight/2 - 20, 40, RED);
-        DrawText("Press ENTER to return to Menu", 640 - 150, screenHeight/2 + 40, 20, WHITE);
+        DrawText(TextFormat("Final Score: %d", score), 640 - 100, screenHeight/2 + 30, 30, WHITE);
+        DrawText("Press ENTER to return to Menu", 640 - 150, screenHeight/2 + 70, 20, WHITE);
     }
     if (state == GameState::Victory) {
         DrawRectangle(0, 0, 1280, screenHeight, { 0, 100, 0, 200 });
-        DrawText("VICTORY!", 640 - 100, screenHeight/2 - 20, 50, GOLD);
-        DrawText("Press ENTER to return to Menu", 640 - 150, screenHeight/2 + 40, 20, WHITE);
+        DrawText("VICTORY!", 640 - 100, screenHeight/2 - 60, 50, GOLD);
+        DrawText(TextFormat("Final Score: %d", score), 640 - 100, screenHeight/2, 30, WHITE);
+        DrawText("Press ENTER to return to Menu", 640 - 150, screenHeight/2 + 50, 20, WHITE);
     }
 }
 

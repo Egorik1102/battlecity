@@ -6,7 +6,7 @@
 #include "Enemy.h"
 #include <vector>
 
-enum class GameState { Menu, Playing, Paused, GameOver, Victory };
+enum class GameState { Menu, Playing, Paused, GameOver, Victory, LevelClear };
 
 class Game {
 public:
@@ -23,12 +23,14 @@ private:
     std::vector<Bullet> bullets;
     std::vector<Bullet> enemyBullets;
     std::vector<Enemy> enemies;
-    int screenWidth = 1400; // Обновили ширину
+    int screenWidth = 1400;
     int screenHeight = 720;
     void Restart();
 
     int enemiesToSpawn = 20;
     int lives = 3;
+    int score = 0;
+    int totalKills = 0;
     std::vector<Vector2> spawnPoints;
     void SpawnEnemy();
     void RespawnPlayer();
