@@ -1,5 +1,6 @@
 #include "Map.h"
 #include "Sprites.h"
+<<<<<<< HEAD
 
 static const char* DEFAULT_MAP[Map::MAP_ROWS] = {
     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
@@ -29,6 +30,37 @@ void Map::Init() {
     for (int row = 0; row < MAP_ROWS; ++row) {
         for (int col = 0; col < MAP_COLS; ++col) {
             char c = DEFAULT_MAP[row][col];
+||||||| empty tree
+=======
+#include "Levels.h"
+
+void Map::Init() {
+    offset.x = 0.0f;
+    offset.y = 0.0f;
+    currentLevel = 0;
+    eagleDestroyed = false;
+
+    for (int row = 0; row < MAP_ROWS; ++row) {
+        for (int col = 0; col < MAP_COLS; ++col) {
+            char c = LEVEL_MAPS[currentLevel][row][col];
+            if (c == 'B') tiles[row][col] = TILE_BRICK;
+            else if (c == 'S') tiles[row][col] = TILE_STEEL;
+            else tiles[row][col] = TILE_EMPTY;
+        }
+    }
+}
+
+void Map::NextLevel() {
+    currentLevel++;
+    if (currentLevel >= 4) {
+        currentLevel = 0; // Или можно оставить 3, чтобы дальше не шло
+    }
+    eagleDestroyed = false;
+    
+    for (int row = 0; row < MAP_ROWS; ++row) {
+        for (int col = 0; col < MAP_COLS; ++col) {
+            char c = LEVEL_MAPS[currentLevel][row][col];
+>>>>>>> 9be83ec840dd8e307a5c0de8c36cf501d4d676b5
             if (c == 'B') tiles[row][col] = TILE_BRICK;
             else if (c == 'S') tiles[row][col] = TILE_STEEL;
             else tiles[row][col] = TILE_EMPTY;

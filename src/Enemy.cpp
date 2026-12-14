@@ -48,6 +48,7 @@ void Enemy::Draw() {
 
     if (spawnTimer > 0.0f) {
         float progress = 1.0f - (spawnTimer / 1.5f);
+<<<<<<< HEAD
         // Простая анимация спавна (круг)
         DrawCircleV(pos, 20.0f * progress, WHITE);
         return;
@@ -82,6 +83,37 @@ void Enemy::Draw() {
 
 Rectangle Enemy::GetRect() const {
     return { pos.x - 20, pos.y - 20, 40, 40 };
+||||||| empty tree
+=======
+        DrawCircleV(pos, 20.0f * progress, WHITE);
+        return;
+    }
+
+    Color bodyColor = { 200, 200, 200, 255 };
+    Color turretColor = { 120, 120, 120, 255 };
+    Color trackColor = DARKGRAY;
+
+    if (bodyAngle == 0.0f || bodyAngle == 180.0f) {
+        DrawRectangle(pos.x - 20, pos.y - 22, 40, 6, trackColor);
+        DrawRectangle(pos.x - 20, pos.y + 16, 40, 6, trackColor);
+    } else {
+        DrawRectangle(pos.x - 22, pos.y - 20, 6, 40, trackColor);
+        DrawRectangle(pos.x + 16, pos.y - 20, 6, 40, trackColor);
+    }
+
+    Rectangle body = { pos.x, pos.y, 36, 36 }; 
+    DrawRectanglePro(body, { 18, 18 }, bodyAngle + 90.0f, bodyColor); 
+    DrawCircleV(pos, 10, turretColor);
+    
+    float radians = bodyAngle * DEG2RAD;
+    Vector2 barrelEnd = { pos.x + cosf(radians) * 25, pos.y + sinf(radians) * 25 };
+    DrawLineEx(pos, barrelEnd, 6.0f, turretColor);
+}
+
+Rectangle Enemy::GetRect() const {
+    // УМЕНЬШЕННЫЙ ХИТБОКС (36x36)
+    return { pos.x - 18, pos.y - 18, 36, 36 };
+>>>>>>> 9be83ec840dd8e307a5c0de8c36cf501d4d676b5
 }
 
 void Enemy::TakeDamage(int dmg) {
