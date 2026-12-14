@@ -15,4 +15,8 @@ build/
 # Системный мусор
 .DS_Store
 Thumbs.db*.zip
+<<<<<<< HEAD
+||||||| empty tree
+=======
 *.zip
+>>>>>>> 9be83ec840dd8e307a5c0de8c36cf501d4d676b5
