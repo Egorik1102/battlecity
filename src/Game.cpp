@@ -96,7 +96,7 @@ void Game::Update(float dt) {
     }
 
     if (state == GameState::Paused) {
-        if (IsKeyPressed(KEY_P)) state = GameState::Playing;
+        if (IsKeyPressed(KEY_ESCAPE)) state = GameState::Playing;
         if (IsKeyPressed(KEY_R)) { Restart(); state = GameState::Playing; }
         if (IsKeyPressed(KEY_M)) { state = GameState::Menu; menu->Reset(); }
         
@@ -131,7 +131,7 @@ void Game::Update(float dt) {
     }
 
     if (state == GameState::Playing) {
-        if (IsKeyPressed(KEY_P)) { state = GameState::Paused; return; }
+        if (IsKeyPressed(KEY_ESCAPE)) { state = GameState::Paused; return; }
 
         if (enemiesToSpawn > 0) {
             int activeEnemies = 0;
@@ -210,7 +210,7 @@ void Game::Update(float dt) {
                     if (b.active && e.spawnTimer <= 0.0f && CheckCollisionRecs(e.GetRect(), {b.pos.x, b.pos.y, 8, 8})) {
                         e.TakeDamage(1);
                         b.active = false;
-                        if (!e.active) { // Если враг убит
+                        if (!e.active) {
                             score += 100;
                             totalKills++;
                         }
@@ -232,7 +232,7 @@ void Game::Update(float dt) {
             if (map->currentLevel < 3) {
                 state = GameState::LevelClear;
             } else {
-                score += lives * 200; // Бонус за жизни
+                score += lives * 200;
                 state = GameState::Victory;
             }
         }
@@ -260,12 +260,12 @@ void Game::Draw() {
         int col = i / 10; int row = i % 10;
         DrawRectangle(hudX + 20 + col * 30, 50 + row * iconSpacing, iconSize, iconSize, DARKGRAY);
     }
-
     DrawText("LIVES", hudX + 20, 300, 20, LIGHTGRAY);
     for (int i = 0; i < lives; ++i) {
-        int hx = hudX + 30 + i * 25; int hy = 340;
-        DrawCircle(hx, hy, 8, RED); DrawCircle(hx + 14, hy, 8, RED);
-        DrawTriangle({ (float)hx, (float)hy + 14 }, { (float)(hx + 14), (float)hy + 14 }, { (float)(hx + 7), (float)hy + 30 }, RED);
+        int hx = hudX + 35 + i * 30;
+        int hy = 340;
+        DrawCircle(hx, hy, 10, RED);
+        DrawCircleLines(hx, hy, 10, BLACK);
     }
 
     DrawText(TextFormat("SCORE: %d", score), hudX + 10, 400, 16, WHITE);
@@ -280,7 +280,7 @@ void Game::Draw() {
     if (state == GameState::Paused) {
         DrawRectangle(0, 0, 1280, screenHeight, { 0, 0, 0, 200 });
         DrawText("PAUSED", 640 - 80, screenHeight/2 - 100, 50, WHITE);
-        DrawText("P - Resume", 640 - 70, screenHeight/2 - 30, 20, LIGHTGRAY);
+        DrawText("ESC - Resume", 640 - 70, screenHeight/2 - 30, 20, LIGHTGRAY);
         DrawText("R - Restart Level", 640 - 90, screenHeight/2, 20, LIGHTGRAY);
         DrawText("M - Main Menu", 640 - 75, screenHeight/2 + 30, 20, LIGHTGRAY);
         DrawText(TextFormat("Volume: %d%% (LEFT/RIGHT arrows)", (int)(volume * 100)), 640 - 150, screenHeight/2 + 70, 20, YELLOW);

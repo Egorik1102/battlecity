@@ -18,3 +18,10 @@ add_executable(battlecity
 )
 
 target_link_libraries(battlecity PRIVATE raylib)
+
+
+add_custom_command(TARGET battlecity POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    ${CMAKE_SOURCE_DIR}/assets
+    $<TARGET_FILE_DIR:battlecity>/assets
+)

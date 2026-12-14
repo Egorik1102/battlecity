@@ -50,8 +50,7 @@ MenuAction Menu::Update(float dt) {
 
     // Если открыт экран управления — там только один выход (Enter/Space/ESC).
     if (screen == Screen::Controls) {
-        bool back = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)
-                 || IsKeyPressed(KEY_ESCAPE) || IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+        bool back = IsKeyPressed(KEY_ENTER);
         if (back) screen = Screen::Main;
         return MenuAction::None;
     }
@@ -203,15 +202,6 @@ void Menu::DrawMainScreen() {
             DrawTankCursor(cursorPos, YELLOW, ORANGE, 1.0f);
         }
     }
-
-    // ----- Подсказки управления внизу -----
-    const char* hint1 = "W/S  - select";
-    const char* hint2 = "ESC - exit";
-    int hintSize = 18;
-    int h1w = MeasureText(hint1, hintSize);
-    int h2w = MeasureText(hint2, hintSize);
-    DrawText(hint1, screenW / 2 - h1w / 2, screenH - 60, hintSize, GRAY);
-    DrawText(hint2, screenW / 2 - h2w / 2, screenH - 36, hintSize, DARKGRAY);
 }
 
 void Menu::DrawControlsScreen() {
@@ -234,12 +224,12 @@ void Menu::DrawControlsScreen() {
     // Пункты управления: слева — клавиша, справа — описание.
     struct CtrlRow { const char* key; const char* desc; };
     CtrlRow rows[] = {
-        { "W / \x18",      "Move up" },
-        { "S / \x19",      "Move down" },
-        { "A / \x1A",      "Move left" },
-        { "D / \x1B",      "Move right" },
-        { "SPACE",        "Shoot (max 5)" },
-        { "ESC",           "Pause game" },
+        { "W -",      "Move up" },
+        { "S -",      "Move down" },
+        { "A -",      "Move left" },
+        { "D -",      "Move right" },
+        { "SPACE -",  "Shoot" },
+        { "ESC -",    "Pause game" },
     };
     const int rowCount = (int)(sizeof(rows) / sizeof(rows[0]));
 
@@ -261,7 +251,7 @@ void Menu::DrawControlsScreen() {
     }
 
     // Подсказка "нажмите для возврата"
-    const char* backHint = "[ ENTER / ESC / LMB] - return to menu";
+    const char* backHint = "ENTER  - return to menu";
     int bhSize = 20;
     int bhw = MeasureText(backHint, bhSize);
     // Мигание подсказки
