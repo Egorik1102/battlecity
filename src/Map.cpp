@@ -1,37 +1,5 @@
 #include "Map.h"
 #include "Sprites.h"
-<<<<<<< HEAD
-
-static const char* DEFAULT_MAP[Map::MAP_ROWS] = {
-    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
-    "S..............................S",
-    "S..BBBB....BB.....BBBB...BBBB..S",
-    "S..BBBB....BB.....BBBB...BBBB..S",
-    "S..........BB..................S",
-    "S..........BB..................S",
-    "S..BBBB..BBBB..BBBB..BBBB..BB..S",
-    "S..BBBB..BBBB..BBBB..BBBB..BB..S",
-    "S..............................S",
-    "S..............................S",
-    "S..BBBB..BBBB..BBBB..BBBB......S",
-    "S..BBBB..BBBB..BBBB..BBBB......S",
-    "S..............................S",
-    "S.....BB....BBBB...BBBB..BB....S",
-    "S.....BB....BBBB...BBBB..BB....S",
-    "S.............BBB..............S",
-    "S.............B.B..............S",
-    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
-};
-
-void Map::Init() {
-    offset.x = 0.0f;
-    offset.y = 0.0f;
-
-    for (int row = 0; row < MAP_ROWS; ++row) {
-        for (int col = 0; col < MAP_COLS; ++col) {
-            char c = DEFAULT_MAP[row][col];
-||||||| empty tree
-=======
 #include "Levels.h"
 
 void Map::Init() {
@@ -52,15 +20,12 @@ void Map::Init() {
 
 void Map::NextLevel() {
     currentLevel++;
-    if (currentLevel >= 4) {
-        currentLevel = 0; // Или можно оставить 3, чтобы дальше не шло
-    }
+    if (currentLevel >= 4) currentLevel = 0;
     eagleDestroyed = false;
     
     for (int row = 0; row < MAP_ROWS; ++row) {
         for (int col = 0; col < MAP_COLS; ++col) {
             char c = LEVEL_MAPS[currentLevel][row][col];
->>>>>>> 9be83ec840dd8e307a5c0de8c36cf501d4d676b5
             if (c == 'B') tiles[row][col] = TILE_BRICK;
             else if (c == 'S') tiles[row][col] = TILE_STEEL;
             else tiles[row][col] = TILE_EMPTY;
